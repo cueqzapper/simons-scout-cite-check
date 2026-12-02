@@ -9,8 +9,17 @@ import urllib.request
 from urllib.parse import urlsplit
 
 MAX_BYTES = 5_000_000
-UA = "cite-check/0.1 (reads cited sources)"
+UA = "cite-check/0.2 (reads cited sources)"
 URL_RE = re.compile(r"https://[^\s<>\"'\]\)]+")
+# challenge pages answer 200/403 with a little text; they are not the cited page
+WALL_RE = re.compile(r"validating your request|verifying your connection|protected by anubis|just a moment\.\.\.|"
+                     r"checking your browser|enable javascript and cookies|verify you are (a )?human", re.I)
+
+
+def bot_wall(text):
+    return len(text) < 5000 and bool(WALL_RE.search(text))
+
+
 NUM_RE = re.compile(r"(?<![\w.,])\d{1,3}(?:[,.'   ]\d{3})+(?![\d])|(?<![\w.,])\d+(?:[.,]\d+)?(?![\d])")
 
 
@@ -88,6 +97,8 @@ def fetch(url, timeout=25):
             raw = r.read(MAX_BYTES + 1)
             note = "cut at 5 MB" if len(raw) > MAX_BYTES else ""
             text = to_text(raw[:MAX_BYTES], r.headers.get("content-type", ""))
+            if bot_wall(text):
+                return r.status, "", "bot wall page, source NOT read"
             if r.status != 200 or len(text.strip()) < 200:
                 note = (note + " little or no text (bot wall or script-only page?)").strip()
             return r.status, text, note

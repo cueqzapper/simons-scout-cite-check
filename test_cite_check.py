@@ -34,6 +34,12 @@ class T(unittest.TestCase):
         self.assertNotIn("12345", t)
         self.assertIn("12 & 34", t)
 
+    def test_bot_wall_pages(self):
+        self.assertTrue(c.bot_wall("Validating your request ... set up Anubis to protect the server"))
+        self.assertTrue(c.bot_wall("Verifying your connection..."))
+        self.assertFalse(c.bot_wall("Prices: 29 EUR a month"))
+        self.assertFalse(c.bot_wall("checking your browser " + "x " * 5000))
+
     def test_json_input_and_calc(self):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "r.json")
